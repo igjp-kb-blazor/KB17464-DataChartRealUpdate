@@ -1,0 +1,106 @@
+﻿<IgbLegend @ref="Legend1" Orientation="LegendOrientation.Horizontal" />
+
+<IgbDataChart @ref="DataChart1"
+              Height="500px"
+              Width="800px"
+              Legend="Legend1">
+    <IgbCategoryXAxis Name="xAxis"
+                      Label="Year"
+                      DataSource=@ChartData1>
+    </IgbCategoryXAxis>
+    <IgbNumericYAxis Name="yAxis" MinimumValue="0" MaximumValue="200" />
+    <IgbColumnSeries Name="ColumnData1"
+                     XAxisName="xAxis"
+                     YAxisName="yAxis"
+                     ValueMemberPath="ColumnData1"
+                     Title="Column"
+                     DataSource=@ChartData1 />
+    <IgbLineSeries Name="LineData1"
+                   XAxisName="xAxis"
+                   YAxisName="yAxis"
+                   ValueMemberPath="LineData1"
+                   Title="Line"
+                   DataSource=@ChartData1 />
+</IgbDataChart>
+
+<button class="btn btn-light" @onclick="Click">
+    @if (timer != null)
+    {
+        @if (timer.Enabled)
+        {
+            <div>停止</div>
+        }
+        else
+        {
+            <div>再開</div>
+        }
+    }
+</button>
+
+@code {
+    public IgbDataChart? DataChart1 { get; set; }
+    public List<SampleCategoryItem>? ChartData1 { get; set; }
+    private IgbLegend? Legend1;
+    private int yearCounter = 2010;
+
+    private System.Timers.Timer? timer;
+    Random rnd = new Random();
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        List<SampleCategoryItem> data = new();
+        for (int i = 0; i < 10; i++)
+        {
+            data.Add(new() { Year = (yearCounter++).ToString(), LineData1 = rnd.Next(50, 200), ColumnData1 = rnd.Next(80, 170) });
+        }
+        ChartData1 = data;
+
+        StateHasChanged();
+
+        timer = new System.Timers.Timer(1000);
+        timer.Elapsed += TimerElapsed;
+        timer.Start();
+    }
+
+    public class SampleCategoryItem
+    {
+        public string? Year { get; set; }
+        public int? LineData1 { get; set; }
+        public int? ColumnData1 { get; set; }
+    }
+
+    private async void TimerElapsed(object? sender, System.Timers.ElapsedEventArgs e)
+    {
+        await InvokeAsync(() =>
+        {
+            if (ChartData1 == null || DataChart1 == null) return;
+
+            //データの一番目の項目を削除する
+            var itemToRemove = ChartData1[0];
+            ChartData1.RemoveAt(0);
+            DataChart1.NotifyRemoveItem(ChartData1, 0, itemToRemove);
+            //新規データ項目を追加する
+            var itemToAdd = new SampleCategoryItem { Year = (yearCounter++).ToString(), LineData1 = rnd.Next(50, 200), ColumnData1 = rnd.Next(80, 170) };
+            ChartData1.Add(itemToAdd);
+            DataChart1.NotifyInsertItem(ChartData1, ChartData1.Count - 1, itemToAdd);
+
+            StateHasChanged();
+        });
+    }
+
+    private void Click()
+    {
+        if (timer == null) return;
+
+        if (timer.Enabled)
+        {
+            timer.Stop();
+        }
+        else
+        {
+            timer.Start();
+        }
+    }
+}
